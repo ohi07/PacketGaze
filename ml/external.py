@@ -41,6 +41,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("development", type=Path)
     p.add_argument("evaluation", type=Path)
+    p.add_argument("--extended", action="store_true")
+    p.add_argument("--denoise", action="store_true")
     a = p.parse_args()
     if out.resolve() == Path("artifacts").resolve():
         p.error("Set PG_ARTIFACTS to a separate directory for this experiment")
@@ -59,7 +61,7 @@ def main():
         "evaluation_benign": int((test.label == "normal").sum()),
     }
     print(info, flush=True)
-    fit(parts)
+    fit(parts, extended=a.extended, noise=0.1 if a.denoise else 0.0)
     export()
     (out / "split.json").write_text(json.dumps(info, indent=2) + "\n")
 

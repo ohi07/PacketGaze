@@ -2,6 +2,7 @@
 train:
 	python -m ml.train
 	python -m ml.export_onnx
+	python -m ml.compare
 test: train
 	ruff check ml backend
 	python -m pytest -q

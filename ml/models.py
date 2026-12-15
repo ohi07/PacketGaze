@@ -18,8 +18,8 @@ class Block(nn.Module):
 
 
 class ResidualAutoencoder(nn.Sequential):
-    def __init__(self, residual=True):
-        w, z, f = cfg["width"], cfg["latent"], len(features)
+    def __init__(self, residual=True, inputs=None):
+        w, z, f = cfg["width"], cfg["latent"], inputs or len(features)
 
         def block():
             return Block(w) if residual else nn.Identity()

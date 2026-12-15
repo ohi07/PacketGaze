@@ -56,3 +56,26 @@ async def summary(db, since):
         (since,),
     ) as cur:
         return [{"source": s, "flows": n, "alerts": a} async for s, n, a in cur]
+
+
+async def timeline(db, now):
+    end = int(now // 60)
+    start = end - 59
+    async with db.execute(
+        """
+ SELECT CAST(json_extract(payload,'$.timestamp')/60 AS INTEGER) AS minute,
+ sum(json_extract(payload,'$.count')),sum(json_extract(payload,'$.alerts'))
+ FROM history WHERE json_extract(payload,'$.timestamp') >= ?
+ AND json_extract(payload,'$.count') IS NOT NULL GROUP BY minute
+ """,
+        (start * 60,),
+    ) as cur:
+        counts = {minute: (n, a) async for minute, n, a in cur}
+    return [
+        {
+            "timestamp": m * 60,
+            "flows": counts.get(m, (0, 0))[0],
+            "alerts": counts.get(m, (0, 0))[1],
+        }
+        for m in range(start, end + 1)
+    ]

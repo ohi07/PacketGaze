@@ -1,7 +1,12 @@
 import { useState } from "react";
 import type { EventRow } from "../types/telemetry";
 import { FlowInspector } from "./FlowInspector";
-type Stored = EventRow & { id: number; source: string; timestamp: number };
+type Stored = EventRow & {
+  model?: string;
+  id: number;
+  source: string;
+  timestamp: number;
+};
 type Summary = { source: string; flows: number; alerts: number };
 export function Archive() {
   const [items, rows] = useState<Stored[]>([]),
@@ -77,7 +82,8 @@ export function Archive() {
               <button key={item.id} className="row" onClick={() => pick(item)}>
                 <span>{new Date(item.timestamp * 1000).toLocaleString()}</span>
                 <span>
-                  {item.source} · {item.flow.label ?? "—"}
+                  {item.source} · {item.model ?? "residual"} ·{" "}
+                  {item.flow.label ?? "—"}
                 </span>
                 <em>{item.score.toFixed(4)}</em>
               </button>

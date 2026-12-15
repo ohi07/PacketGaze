@@ -32,6 +32,7 @@ class Alert(Contract):
 
 
 class Window(Contract):
+    model: str
     timestamp: float
     source: str
     events: list[Alert]
@@ -41,4 +42,5 @@ class Window(Contract):
 
 
 class Tuning(Contract):
+    model: str | None = None
     threshold: Value

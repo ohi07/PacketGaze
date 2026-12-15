@@ -17,7 +17,12 @@ export function useStream() {
       );
       socket.onopen = () => set(true);
       socket.onmessage = (e) => {
-        ring[i] = JSON.parse(e.data);
+        const batch: Batch = JSON.parse(e.data);
+        if (ring.length && ring[0].model !== batch.model) {
+          ring.length = 0;
+          i = 0;
+        }
+        ring[i] = batch;
         i = (i + 1) % 500;
         setData(ring.slice(i).concat(ring.slice(0, i)));
       };

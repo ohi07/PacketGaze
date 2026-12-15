@@ -5,6 +5,7 @@ export type EventRow = {
   top: Record<string, number>;
 };
 export type Batch = {
+  model: string;
   timestamp: number;
   source: string;
   fps: number;

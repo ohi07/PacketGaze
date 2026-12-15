@@ -1,3 +1,4 @@
+import csv
 import json
 import os
 import time
@@ -6,15 +7,24 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 
+from ml.features import expand
+
 from .schemas import Alert
 
 
 class Engine:
     def __init__(self):
         root = Path(os.getenv("PG_ARTIFACTS", "artifacts"))
+        self.comparison = []
+        if (root / "comparison.csv").exists():
+            with (root / "comparison.csv").open(newline="") as f:
+                self.comparison = list(csv.DictReader(f))[:9]
         m = json.loads((root / "scaler.json").read_text())
         self.log1p = m.get("log1p", False)
         self.keys = m["features"]
+        self.extended = m.get("extended", False)
+        self.profiles = m.get("profiles", {"residual": {"p99": m["threshold"]}})
+        self.model = "residual"
         self.threshold = m["threshold"]
         self.center = np.array(m["center"])
         self.scale = np.array(m["scale"])
@@ -24,8 +34,16 @@ class Engine:
             str(root / "packetgaze.onnx"), opts, providers=["CPUExecutionProvider"]
         )
 
+        self.sessions = {"residual": self.session}
+        if "vanilla" in self.profiles:
+            self.sessions["vanilla"] = ort.InferenceSession(
+                str(root / "vanilla.onnx"), opts, providers=["CPUExecutionProvider"]
+            )
+
     def normalize(self, flows):
-        a = np.array([[getattr(f, k) for k in self.keys] for f in flows])
+        a = np.array([[getattr(f, k) for k in self.keys[:6]] for f in flows])
+        if self.extended:
+            a = expand(a)
         if self.log1p:
             a = np.log1p(a)
         return ((a - self.center) / self.scale).astype("float32")

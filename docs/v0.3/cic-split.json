@@ -1,0 +1,12 @@
+{
+  "input_sha256": [
+    "fa365c55ae6484fe5477206e02541a942091e429572b1dfdd8941b2b06577ff3",
+    "1513b4938c11f050c78c5ddc007643d20f18fcfe99b55a688996f546e8d0f034"
+  ],
+  "development": 50000,
+  "benign_before_filter": 50000,
+  "train": 30751,
+  "validation": 7616,
+  "evaluation": 225743,
+  "evaluation_benign": 97716
+}

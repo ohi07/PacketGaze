@@ -25,13 +25,13 @@ export function ThresholdTuner({
   }
   return (
     <footer>
-      <label>Threshold τ &nbsp; {t.toFixed(3)}</label>
+      <label>Threshold τ &nbsp; {t.toPrecision(5)}</label>
       <input
         aria-label="Threshold"
         type="range"
         min="0"
-        max={Math.max(2, live)}
-        step=".001"
+        max={Math.max(0.001, live * 4, t)}
+        step="any"
         value={t}
         onChange={(e) => {
           set(+e.target.value);

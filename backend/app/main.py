@@ -4,7 +4,7 @@ from collections import deque
 from contextlib import asynccontextmanager
 
 import numpy as np
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 
 from . import database
 from .access import Access
@@ -40,10 +40,23 @@ async def health():
 @app.post("/threshold")
 async def tune(t: Tuning):
     async with state.lock:
+        engine = state.engine
+        model = t.model or engine.model
+        if model not in engine.sessions:
+            raise HTTPException(422, "Unknown model")
         await database.record(
             state.db,
-            {"timestamp": time.time(), "threshold": t.threshold, "action": "tune"},
+            {
+                "timestamp": time.time(),
+                "threshold": t.threshold,
+                "action": "tune",
+                "model": model,
+            },
         )
+        if model != engine.model:
+            state.latencies.clear()
+        engine.session = engine.sessions[model]
+        engine.model = model
         state.engine.threshold = t.threshold
     return t
 
@@ -58,6 +71,7 @@ async def ingest(batch: Batch) -> Window:
         while state.counts[0][0] < now - 1:
             state.counts.popleft()
         window = Window(
+            model=state.engine.model,
             timestamp=time.time(),
             source=batch.source,
             events=events,
@@ -123,3 +137,27 @@ async def analytics(minutes: int = Query(60, ge=1, le=1440)):
 @app.get("/session")
 async def session():
     return {"connected": True}
+
+
+@app.get("/profiles")
+async def profiles():
+    return {
+        "model": state.engine.model,
+        "profiles": state.engine.profiles,
+        "comparison": state.engine.comparison,
+        "threshold": state.engine.threshold,
+    }
+
+
+@app.get("/timeline")
+async def timeline():
+    return await database.timeline(state.db, time.time())
+
+
+@app.get("/report/{fmt}")
+async def report(fmt: str):
+    from .reports import download
+
+    if fmt not in ("csv", "pdf"):
+        raise HTTPException(404)
+    return await asyncio.to_thread(download, await timeline(), fmt)

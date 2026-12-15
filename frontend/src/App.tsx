@@ -1,3 +1,5 @@
+import { Hourly } from "./components/Hourly";
+import { Profiles } from "./components/Profiles";
 import { Archive } from "./components/Archive";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
@@ -31,10 +33,18 @@ function App() {
         metrics only
       </small>
       <Archive />
+      <Hourly />
       <MetricsBar last={last} rows={rows} t={t} />
       <article>
+        <Profiles
+          active={last?.model ?? ""}
+          clear={() => {
+            set(null);
+            pick(undefined);
+          }}
+        />
         <ScoreTimeline data={data} t={t} />
-        <ThresholdTuner t={t} set={set} live={live} />
+        <ThresholdTuner key={last?.model} t={t} set={set} live={live} />
       </article>
       <aside>
         <article>

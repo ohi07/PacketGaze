@@ -5,29 +5,38 @@ import torch
 from .train import load, out
 
 
-def session():
+def session(filename="packetgaze.onnx"):
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
     return ort.InferenceSession(
-        str(out / "packetgaze.onnx"), opts, providers=["CPUExecutionProvider"]
+        str(out / filename), opts, providers=["CPUExecutionProvider"]
     )
 
 
 @torch.no_grad()
 def export():
-    net = load("residual")
+    for model, filename in [
+        ("residual", "packetgaze.onnx"),
+        ("vanilla", "vanilla.onnx"),
+    ]:
+        convert(model, filename)
+
+
+@torch.no_grad()
+def convert(model, filename):
+    net = load(model)
     x = np.load(out / "sets.npz")["test"]
     torch.onnx.export(
         net,
         torch.from_numpy(x[:2]),
-        str(out / "packetgaze.onnx"),
+        str(out / filename),
         input_names=["x"],
         output_names=["y"],
         dynamic_axes={"x": {0: "batch"}, "y": {0: "batch"}},
         opset_version=17,
         dynamo=False,
     )
-    s = session()
+    s = session(filename)
     for b in [1, 16, 64, 256, len(x)]:
         y = s.run(None, {"x": x[:b]})[0]
         np.testing.assert_allclose(
