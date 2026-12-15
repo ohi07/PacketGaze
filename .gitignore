@@ -1,0 +1,7 @@
+artifacts/
+*.db*
+__pycache__/
+.*cache/
+node_modules/
+dist/
+.venv/
