@@ -1,3 +1,4 @@
+import { Archive } from "./components/Archive";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { useStream } from "./hooks/useStream";
@@ -29,6 +30,7 @@ function App() {
         {last?.source ?? "Awaiting telemetry"} · Last 100 batches · Labeled
         metrics only
       </small>
+      <Archive />
       <MetricsBar last={last} rows={rows} t={t} />
       <article>
         <ScoreTimeline data={data} t={t} />

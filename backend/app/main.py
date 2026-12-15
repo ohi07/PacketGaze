@@ -4,9 +4,10 @@ from collections import deque
 from contextlib import asynccontextmanager
 
 import numpy as np
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 
 from . import database
+from .access import Access
 from .inference import Engine
 from .schemas import Batch, Tuning, Window
 
@@ -27,6 +28,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(Access)
 state = app.state
 
 
@@ -77,8 +79,13 @@ async def ingest(batch: Batch) -> Window:
 
 
 @app.get("/alerts")
-async def alerts():
-    return await database.recent(state.db, "alerts")
+async def alerts(
+    q: str = Query("", max_length=100),
+    minimum: float = Query(0, ge=0, allow_inf_nan=False),
+    before: int = Query(9223372036854775807, gt=0, le=9223372036854775807),
+    limit: int = Query(100, ge=1, le=100),
+):
+    return await database.search(state.db, q, minimum, before, limit)
 
 
 @app.get("/history")
@@ -106,3 +113,13 @@ async def telemetry(ws: WebSocket):
         state.clients.discard(q)
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
+
+
+@app.get("/analytics")
+async def analytics(minutes: int = Query(60, ge=1, le=1440)):
+    return await database.summary(state.db, time.time() - 60 * minutes)
+
+
+@app.get("/session")
+async def session():
+    return {"connected": True}

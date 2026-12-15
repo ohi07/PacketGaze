@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +11,7 @@ from sklearn.preprocessing import RobustScaler
 from .models import ResidualAutoencoder
 from .sample import cfg, features, path
 
-out = Path("artifacts")
+out = Path(os.getenv("PG_ARTIFACTS", "artifacts"))
 torch.set_num_threads(1)
 
 
@@ -33,13 +34,17 @@ def load(name):
     return net.eval()
 
 
-def fit():
-    out.mkdir(exist_ok=True)
-    train, val, test = split()
-    scaler = RobustScaler().fit(train[features])
+def fit(partitions=None):
+    out.mkdir(parents=True, exist_ok=True)
+    train, val, test = partitions if partitions is not None else split()
+
+    def matrix(df):
+        return np.log1p(df[features]) if partitions is not None else df[features]
+
+    scaler = RobustScaler().fit(matrix(train))
 
     def transform(df):
-        return scaler.transform(df[features]).astype("float32")
+        return scaler.transform(matrix(df)).astype("float32")
 
     x = torch.from_numpy(transform(train))
     v = transform(val[val.label == "normal"])
@@ -64,6 +69,7 @@ def fit():
     with torch.no_grad():
         errors = ((net(torch.from_numpy(v)).numpy() - v) ** 2).mean(1)
     meta = dict(
+        log1p=partitions is not None,
         features=features,
         center=scaler.center_.tolist(),
         scale=scaler.scale_.tolist(),

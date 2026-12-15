@@ -17,3 +17,16 @@ jobs:
       - run: pip install -r requirements.txt
       - run: make test
       - run: docker compose config -q
+      - name: Smoke test Compose replay
+        run: |
+          docker compose up -d --build --wait --wait-timeout 120
+          curl -fsS http://localhost:5173/
+          curl -fsS http://localhost:5173/session
+          for n in $(seq 1 30); do
+            if curl -fsS http://localhost:5173/analytics | grep -q 'replay/mixed'; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - if: always()
+        run: docker compose down -v

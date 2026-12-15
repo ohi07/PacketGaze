@@ -26,11 +26,17 @@ export function useStream() {
         if (!closed) timer = window.setTimeout(connect, 1500);
       };
     }
-    connect();
+    fetch("/session")
+      .then((r) => {
+        if (!closed && r.ok) connect();
+      })
+      .catch(() => {
+        if (!closed) connect();
+      });
     return () => {
       closed = true;
       clearTimeout(timer);
-      socket.close();
+      socket?.close();
     };
   }, []);
   return { data, online };

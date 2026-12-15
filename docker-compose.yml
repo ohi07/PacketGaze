@@ -4,6 +4,9 @@ services:
     image: packetgaze:local
     environment:
       PG_DB: /state/events.db
+      PG_VIEWER: ${PG_VIEWER:-}
+      PG_OPERATOR: ${PG_OPERATOR:-}
+      PG_SENSOR: ${PG_SENSOR:-}
     volumes: ["state:/state"]
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:
@@ -13,6 +16,8 @@ services:
   simulator:
     image: packetgaze:local
     pull_policy: never
+    environment:
+      PG_SENSOR: ${PG_SENSOR:-}
     depends_on:
       backend:
         condition: service_healthy

@@ -4,8 +4,11 @@ export default defineConfig({
   server: {
     proxy: {
       "/ws": { target, ws: true },
-      "/threshold": target,
+      "/threshold": { target, changeOrigin: false },
       "/health": target,
+      "/alerts": target,
+      "/analytics": target,
+      "/session": target,
     },
   },
 });

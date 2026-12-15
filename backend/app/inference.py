@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from pathlib import Path
 
@@ -10,7 +11,9 @@ from .schemas import Alert
 
 class Engine:
     def __init__(self):
-        m = json.loads(Path("artifacts/scaler.json").read_text())
+        root = Path(os.getenv("PG_ARTIFACTS", "artifacts"))
+        m = json.loads((root / "scaler.json").read_text())
+        self.log1p = m.get("log1p", False)
         self.keys = m["features"]
         self.threshold = m["threshold"]
         self.center = np.array(m["center"])
@@ -18,11 +21,13 @@ class Engine:
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
         self.session = ort.InferenceSession(
-            "artifacts/packetgaze.onnx", opts, providers=["CPUExecutionProvider"]
+            str(root / "packetgaze.onnx"), opts, providers=["CPUExecutionProvider"]
         )
 
     def normalize(self, flows):
         a = np.array([[getattr(f, k) for k in self.keys] for f in flows])
+        if self.log1p:
+            a = np.log1p(a)
         return ((a - self.center) / self.scale).astype("float32")
 
     def score(self, flows):

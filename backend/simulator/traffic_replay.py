@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import csv
 import itertools
+import os
 import random
 import time
 
@@ -47,7 +48,12 @@ async def replay(a):
         raise ValueError("Missing rows for requested mode")
     stream = itertools.cycle(rows)
     size = (a.rate + 19) // 20
-    async with httpx.AsyncClient(trust_env=False, http2=True, verify=a.ca or True) as client:
+    async with httpx.AsyncClient(
+        auth=("sensor", os.environ["PG_SENSOR"]) if os.getenv("PG_SENSOR") else None,
+        trust_env=False,
+        http2=True,
+        verify=a.ca or True,
+    ) as client:
         deadline = time.monotonic()
         while True:
             flows = [

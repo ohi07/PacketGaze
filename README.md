@@ -1,5 +1,7 @@
 # PacketGaze
 
+[MIT License](LICENSE) · [Contributing](CONTRIBUTING.md) · [CI](https://github.com/ohi07/PacketGaze/actions)
+
 **Real-time network flow anomaly scoring** · [Abdur Rahman Ohi](https://github.com/ohi07)
 
 PacketGaze turns flow summaries into a live investigation console. Pin a suspicious flow, inspect its three largest reconstruction errors, and preview how a different threshold changes precision, recall and false positives before applying it to incoming batches.
@@ -49,7 +51,7 @@ POST /ingest accepts 1–256 flows per request. Example body:
 {"source":"sensor-01","flows":[{"duration_s":0.2,"src_packets":12,"dst_packets":10,"src_bytes":3600,"dst_bytes":8200,"src_mean":300}]}
 ```
 
-Omit label for unknown truth. Use normal for benign and another nonempty label for anomalies. The label never enters the network. CSV adapters map UNSW-NB15 train/test headers (dur, spkts, dpkts, sbytes, dbytes, smean) and CIC-IDS2017 MachineLearningCSV headers, converting microseconds to seconds. Check column names and clean missing or invalid values first. Raw dataset compatibility and accuracy still need independent validation.
+Omit label for unknown truth. Use normal for benign and another nonempty label for anomalies. The label never enters the network. CSV adapters map UNSW-NB15 train/test headers (dur, spkts, dpkts, sbytes, dbytes, smean) and CIC-IDS2017 MachineLearningCSV headers, converting microseconds to seconds. Check column names and clean missing or invalid values first. See the UNSW experiment below. CIC support has only been tested on a fixture.
 
 Replay batches approximately 50 ms of records per request. The server scores each request once, tracks throughput over a sliding second and computes inference p95 over 500 batches. Local Compose uses HTTP/1.1. For HTTP/2, start Hypercorn with --certfile and --keyfile and pass an HTTPS --url and trusted --ca file to replay.
 
@@ -70,4 +72,22 @@ The bundled 5,000 records are synthetic, with 4,200 benign and 200 per anomaly c
 
 Use make train, make benchmark, make test or make up. Without Make, run python -m ml.benchmark after export, ruff check ml backend, python -m pytest -q and npm run build in frontend after npm ci.
 
-Keep this single-worker prototype on a trusted local machine. It lacks authentication, retention limits and distributed state. SQLite grows with each batch. Use sanitized flows, add access controls and set retention before connecting operational data.
+Keep this single-worker prototype on a trusted local machine. Authentication is opt-in. It lacks retention limits and distributed state. SQLite grows with each batch. Use sanitized flows, add access controls and set retention before connecting operational data.
+
+## v0.2 · Investigation and evaluation
+
+Open **Alert archive & source activity** and press Search for the latest 20 saved alerts. Filter by source or label substring and minimum score, inspect feature contributions, or page backward. The last-hour overview counts all sources independently of search filters (up to 50 sources). GET /alerts supports q, minimum, before (exclusive alert ID) and limit. GET /analytics supports minutes from 1 to 1440.
+
+[UNSW-NB15 report and PowerShell reproduction](docs/unsw/README.md) includes real-flow results, separate model artifacts and overlap checks. Residual PR-AUC reached 0.8110, but F1 was only 0.1978 at the default calibration. The bundled demo continues to use synthetic data.
+
+### Optional local access roles
+
+By default authentication is off. For Compose set PG_VIEWER, PG_OPERATOR and PG_SENSOR to three distinct strong passwords in an untracked root .env file before starting. For native use export all three in the API process and PG_SENSOR in the replay process. The console prompts for HTTP Basic credentials on connection. Reload if login is canceled. The health endpoint and static console shell remain public.
+
+| Username | Permissions |
+|---|---|
+| viewer | Read telemetry, alerts, history and analytics |
+| operator | Viewer permissions plus threshold changes |
+| sensor | Submit flow batches |
+
+Keep the demo on loopback. Use TLS for any nonlocal transport. Each role shares one password. This does not provide individual attribution or password management.

@@ -8,3 +8,7 @@ dist/
 .git
 frontend
 docs
+
+.env*
+runs/
+data/private/

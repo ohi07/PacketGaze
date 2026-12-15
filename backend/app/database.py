@@ -31,3 +31,28 @@ async def recent(db, table):
         f"SELECT payload FROM {table} ORDER BY rowid DESC LIMIT 100"
     ) as cur:
         return [json.loads(row[0]) async for row in cur]
+
+
+async def search(db, q, minimum, before, limit):
+    sql = """
+ SELECT rowid,payload FROM alerts
+ WHERE rowid < ? AND json_extract(payload,'$.score') >= ?
+ AND (instr(lower(json_extract(payload,'$.source')),lower(?))>0
+ OR instr(lower(json_extract(payload,'$.flow.label')),lower(?))>0)
+ ORDER BY rowid DESC LIMIT ?
+ """
+    async with db.execute(sql, (before, minimum, q, q, limit)) as cur:
+        return [dict(id=i, **json.loads(row)) async for i, row in cur]
+
+
+async def summary(db, since):
+    async with db.execute(
+        """
+ SELECT json_extract(payload,'$.source'), sum(json_extract(payload,'$.count')),
+ sum(json_extract(payload,'$.alerts')) FROM history
+ WHERE json_extract(payload,'$.timestamp')>=? AND json_extract(payload,'$.count') IS NOT NULL
+ GROUP BY 1 ORDER BY 2 DESC LIMIT 50
+ """,
+        (since,),
+    ) as cur:
+        return [{"source": s, "flows": n, "alerts": a} async for s, n, a in cur]

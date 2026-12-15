@@ -10,7 +10,8 @@ from .export_onnx import session
 from .models import baseline
 from .train import load, out
 
-dest = Path("docs/benchmarks")
+external = (out / "split.json").exists()
+dest = out / "report" if external else Path("docs/benchmarks")
 dest.mkdir(exist_ok=True, parents=True)
 sets = np.load(out / "sets.npz")
 y = sets["y"]
@@ -18,7 +19,9 @@ forest = baseline().fit(sets["train"])
 torch.set_num_threads(1)
 torch.set_grad_enabled(False)
 report = [
-    "# Synthetic held-out flows (1,000 rows)",
+    f"# External held-out flows ({len(y):,} rows)"
+    if external
+    else "# Synthetic held-out flows (1,000 rows)",
     "",
     "Model | PR-AUC | F1 at benign validation p99 | FPR at ≥95% recall",
     "---|---|---|---",
