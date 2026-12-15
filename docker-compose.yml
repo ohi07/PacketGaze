@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: .
+    image: packetgaze:local
+    environment:
+      PG_DB: /state/events.db
+    volumes: ["state:/state"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      retries: 20
+  simulator:
+    image: packetgaze:local
+    pull_policy: never
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "backend.simulator.traffic_replay", "--url", "http://backend:8000", "--rate", "${RATE:-250}", "--mode", "${MODE:-mixed}"]
+  frontend:
+    build: frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports: ["127.0.0.1:5173:80"]
+volumes:
+  state:
